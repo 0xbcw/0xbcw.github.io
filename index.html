@@ -74,6 +74,32 @@
   .actions a{border-bottom:1px solid #3a3f44;padding-bottom:2px}
   .actions a:hover{border-color:var(--accent)}
 
+  /* ── how it works ────────────────────────────────── */
+  .step{border-top:1px solid var(--line);padding:32px 4px;display:flex;gap:24px}
+  .step:last-of-type{border-bottom:1px solid var(--line)}
+  .step .num{font-size:13px;letter-spacing:.18em;color:var(--muted);
+    padding-top:8px;min-width:34px}
+  .step .num b{color:var(--accent);font-weight:600}
+  .step h3{font-size:22px;font-weight:650;letter-spacing:-.015em;margin-bottom:6px}
+  .step p{color:var(--muted);font-size:16px;max-width:580px}
+  .step p code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:14px;color:var(--text)}
+
+  /* ── faq ─────────────────────────────────────────── */
+  details{border-top:1px solid var(--line);padding:0 4px}
+  details:last-of-type{border-bottom:1px solid var(--line)}
+  summary{cursor:pointer;list-style:none;padding:22px 0;font-size:17px;
+    font-weight:600;letter-spacing:-.01em;display:flex;
+    justify-content:space-between;align-items:baseline;gap:16px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:18px;font-weight:400;color:var(--muted)}
+  details[open] summary::after{content:"–";color:var(--accent)}
+  summary:hover{color:var(--accent)}
+  details p{color:var(--muted);font-size:16px;max-width:600px;padding:0 0 24px}
+  details p a{border-bottom:1px solid #3a3f44;padding-bottom:1px}
+  details p a:hover{border-color:var(--accent)}
+
   footer{padding:72px 0 48px;text-align:center;color:var(--muted);font-size:14px}
   footer .mark{font-size:18px;letter-spacing:.4em;margin-bottom:14px}
 </style>
@@ -147,6 +173,109 @@
         <a href="https://github.com/cashubtc/docs.cashu.space/pull/55">PR #55 →</a>
       </div>
     </article>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+
+    <article class="step">
+      <div class="num mono"><b>01</b></div>
+      <div>
+        <h3>NutTip — tip without an account</h3>
+        <p>A creator shares their tip link. The sender mints Cashu
+          ecash and locks it to the creator — one-tap nut zap
+          (NIP-61) when the creator supports it, token or QR as
+          fallback. The creator claims it. No account, no custodian
+          in between.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num mono"><b>02</b></div>
+      <div>
+        <h3>Detector — measure, don't accuse</h3>
+        <p>The detector reads historical validator weights from the
+          Bittensor archive chain and compares validator pairs over
+          31 daily snapshots: exact-match rate against each subnet's
+          baseline, then cluster and lag analysis. Read-only —
+          similarity is measured, intent is not assumed.</p>
+      </div>
+    </article>
+
+    <article class="step">
+      <div class="num mono"><b>03</b></div>
+      <div>
+        <h3>LitTipJar — escrow on testnet</h3>
+        <p><code>tip()</code> escrows zkLTC in the contract on the
+          LitVM LiteForge testnet, with a memo. The creator withdraws
+          their pending tips whenever they like. No owner, no fees —
+          and testnet only, so the coins are for trying, not spending.</p>
+      </div>
+    </article>
+  </section>
+
+  <section>
+    <h2>FAQ</h2>
+
+    <details>
+      <summary>Who is 0xbcw?</summary>
+      <p>A Bitcoin and Cashu builder shipping small open-source tools
+        in public — tip jars, detectors, and agent payments. Find me
+        on <a href="https://github.com/0xbcw">GitHub</a> and
+        <a href="https://x.com/0xbcw_">X (@0xbcw_)</a>.</p>
+    </details>
+
+    <details>
+      <summary>Is NutTip custodial?</summary>
+      <p>No. Tips are Cashu ecash locked to the creator; NutTip never
+        holds your sats and there's no account to sign up for. The
+        sender mints, the creator claims.</p>
+    </details>
+
+    <details>
+      <summary>What chains and testnets are these on?</summary>
+      <p>NutTip runs on Cashu mints with Nostr identities. The
+        detector reads the Bittensor archive chain, read-only.
+        LitTipJar lives on the LitVM LiteForge testnet, chain 4441.</p>
+    </details>
+
+    <details>
+      <summary>Does the detector accuse validators of cheating?</summary>
+      <p>No. It measures how similar validator weight vectors are
+        over time. Similarity is not proof of intent — a shared
+        reference implementation or common stack is a real alternative
+        explanation, and the report says so.</p>
+    </details>
+
+    <details>
+      <summary>Is LitTipJar real money?</summary>
+      <p>No. It runs on LiteForge testnet zkLTC from a faucet — free
+        test coins with no monetary value. Never send real funds to
+        the contract.</p>
+    </details>
+
+    <details>
+      <summary>How do I try these?</summary>
+      <p>Tip on the <a href="https://nuttip.vercel.app">NutTip demo</a>,
+        read the <a href="bittensor/">detector web report</a>, or
+        <a href="littipjar/">open the LitTipJar</a> and send a testnet
+        tip. Each project links its repo above.</p>
+    </details>
+
+    <details>
+      <summary>Is it open source?</summary>
+      <p>Yes — the projects are MIT-licensed and public:
+        <a href="https://github.com/0xbcw/nuttip">NutTip</a> and the
+        <a href="https://github.com/0xbcw/bittensor-weight-copy-detector">detector</a>
+        on GitHub. Issues and PRs welcome.</p>
+    </details>
+
+    <details>
+      <summary>How do I get in touch?</summary>
+      <p>X is fastest: <a href="https://x.com/0xbcw_">@0xbcw_</a>.
+        For code, open an issue on
+        <a href="https://github.com/0xbcw">github.com/0xbcw</a>.</p>
+    </details>
   </section>
 
   <footer>
