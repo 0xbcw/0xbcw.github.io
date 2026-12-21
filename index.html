@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0xbcw | 🌸 | gmee</title>
+<meta name="description" content="0xbcw — Bitcoin & Cashu builder. NutTip, Bittensor weight-copy detector, LitTipJar.">
+<style>
+  :root{
+    --bg:#0c0d0e; --panel:#141618; --line:#26292c;
+    --text:#eceff1; --muted:#9aa3ab; --accent:#f59e0b;
+    --chrome:linear-gradient(160deg,#f4f6f8 0%,#c9d1d8 28%,#7d868f 50%,#d7dde2 72%,#8b949d 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1200px 600px at 50% -10%,#1b1e21 0%,var(--bg) 60%);
+    color:var(--text);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--text);text-decoration:none}
+  a:hover{color:var(--accent)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{max-width:720px;margin:0 auto;padding:0 24px}
+
+  /* ── thermostat dial ─────────────────────────────── */
+  header{padding:96px 0 64px;text-align:center}
+  .dial{width:216px;height:216px;margin:0 auto 40px;border-radius:50%;
+    position:relative;
+    background:conic-gradient(from 210deg,#3a3f44,#141618 40%,#2b2f33 65%,#101214 100%);
+    box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14),
+      inset 0 -18px 36px rgba(0,0,0,.55)}
+  .dial::before{content:"";position:absolute;inset:10px;border-radius:50%;
+    background:repeating-conic-gradient(from -135deg,
+      rgba(236,239,241,.55) 0deg .7deg,transparent .7deg 9deg);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+    clip-path:polygon(50% 50%,-20% 118%,120% 118%,120% -20%,-20% -20%)}
+  .dial::after{content:"";position:absolute;inset:26px;border-radius:50%;
+    background:radial-gradient(circle at 50% 38%,#22262a,#0e1012 78%);
+    box-shadow:inset 0 2px 14px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08)}
+  .dial .face{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px}
+  .dial .temp{font-size:56px;font-weight:200;letter-spacing:-.03em;line-height:1;
+    background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .dial .mode{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
+  .dial .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 12px var(--accent);margin-top:10px}
+
+  h1{font-size:clamp(34px,6vw,48px);font-weight:650;letter-spacing:-.02em}
+  h1 .chrome{background:var(--chrome);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .tagline{color:var(--muted);font-size:17px;max-width:520px;margin:14px auto 0}
+  .links{margin-top:32px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{padding:11px 24px;border-radius:999px;border:1px solid var(--line);
+    background:linear-gradient(180deg,#1d2023,#121416);font-weight:600;font-size:15px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  .btn:hover{border-color:#3d4349;color:var(--text)}
+  .btn.primary{background:var(--chrome);color:#14171a;border-color:transparent}
+  .btn.primary:hover{color:#000}
+
+  /* ── monolith project list ───────────────────────── */
+  section{padding:24px 0 8px}
+  h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.34em;
+    color:var(--muted);text-align:center;margin-bottom:28px}
+  h2::before,h2::after{content:"—";margin:0 14px;color:#3a3f44}
+  .project{border-top:1px solid var(--line);padding:36px 4px}
+  .project:last-of-type{border-bottom:1px solid var(--line)}
+  .meta{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+    font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  .meta .readout{letter-spacing:.08em;text-transform:none}
+  .meta .readout b{color:var(--accent);font-weight:600}
+  .project h3{font-size:28px;font-weight:650;letter-spacing:-.015em;margin:10px 0 8px}
+  .project p{color:var(--muted);font-size:16px;max-width:600px}
+  .actions{display:flex;gap:26px;margin-top:18px;font-size:15px;font-weight:600}
+  .actions a{border-bottom:1px solid #3a3f44;padding-bottom:2px}
+  .actions a:hover{border-color:var(--accent)}
+
+  footer{padding:72px 0 48px;text-align:center;color:var(--muted);font-size:14px}
+  footer .mark{font-size:18px;letter-spacing:.4em;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="dial" aria-hidden="true">
+      <div class="face">
+        <div class="temp">21.0°</div>
+        <div class="mode">Building</div>
+        <div class="dot"></div>
+      </div>
+    </div>
+    <h1><span class="chrome">0xbcw</span> | 🌸 | gmee</h1>
+    <p class="tagline">Bitcoin &amp; Cashu builder. Small tools, open source,
+      shipped in public — tip jars, detectors, and agent payments.</p>
+    <div class="links">
+      <a class="btn primary" href="https://github.com/0xbcw">GitHub</a>
+      <a class="btn" href="https://x.com/0xbcw_">X · @0xbcw_</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Projects</h2>
+
+    <article class="project">
+      <div class="meta"><span>Cashu · Nostr</span><span class="readout mono">🌰 live</span></div>
+      <h3>NutTip</h3>
+      <p>A no-account Cashu tip jar for Nostr creators. Tip anyone with
+        ecash in seconds — no signup, no custody. One-tap nut zap
+        (NIP-61) live, token tip as fallback. Built for Nut November 2026.</p>
+      <div class="actions">
+        <a href="https://nuttip.vercel.app">Live demo →</a>
+        <a href="https://github.com/0xbcw/nuttip">Repo</a>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="meta"><span>Bittensor · Research</span>
+        <span class="readout mono"><b>293</b> pairs · <b>123</b> identical · <b>0/293</b> lagged</span></div>
+      <h3>Weight-Copy Detector</h3>
+      <p>Read-only measurement of validator weight-copying on Bittensor.
+        10 subnets, 31 daily snapshots: one connected structure of
+        52 hotkeys across 9 subnets, synchronised same-day — similarity
+        measured carefully, intent not assumed.</p>
+      <div class="actions">
+        <a href="bittensor/">Web report →</a>
+        <a href="https://github.com/0xbcw/bittensor-weight-copy-detector">Repo</a>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="meta"><span>LitVM · Testnet</span><span class="readout mono">chain 4441</span></div>
+      <h3>LitTipJar</h3>
+      <p>Tip jar / agent-payment escrow on the LitVM LiteForge testnet.
+        Tip a creator, funds wait in the contract, creator withdraws.
+        No owner, no fees. Live contract, working frontend.</p>
+      <div class="actions">
+        <a href="littipjar/">Open the jar →</a>
+        <a href="https://explorer.testnet.liteforge.zeeve.net/address/0xea2dad5bb44bfc134cbea02d9dbe9466c0572086">Contract</a>
+      </div>
+    </article>
+
+    <article class="project">
+      <div class="meta"><span>Open Source</span><span class="readout mono">PR #55</span></div>
+      <h3>Cashu Docs</h3>
+      <p>Contributing to docs.cashu.space — fixing stale docs so new
+        writers, coders, and translators can find their way in.</p>
+      <div class="actions">
+        <a href="https://github.com/cashubtc/docs.cashu.space/pull/55">PR #55 →</a>
+      </div>
+    </article>
+  </section>
+
+  <footer>
+    <div class="mark" aria-hidden="true">🌸 🦞 🌰</div>
+    <p>Built by 0xbcw · <a href="https://github.com/0xbcw">github.com/0xbcw</a> ·
+      <a href="https://x.com/0xbcw_">@0xbcw_</a></p>
+  </footer>
+</div>
+</body>
+</html>
