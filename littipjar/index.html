@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LitTipJar — LitVM LiteForge testnet</title>
+<meta name="description" content="Tip jar / agent-payment escrow on the LitVM LiteForge testnet. Testnet only.">
+<style>
+  :root{
+    --bg:#0c0d0e; --panel:#141618; --line:#26292c;
+    --text:#eceff1; --muted:#9aa3ab; --accent:#f59e0b;
+    --chrome:linear-gradient(160deg,#f4f6f8 0%,#c9d1d8 28%,#7d868f 50%,#d7dde2 72%,#8b949d 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1000px 560px at 50% -10%,#1b1e21 0%,var(--bg) 60%);
+    color:var(--text);min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--text);text-decoration:none;border-bottom:1px solid #3a3f44}
+  a:hover{color:var(--accent);border-color:var(--accent)}
+  .wrap{max-width:600px;margin:0 auto;padding:0 24px}
+  header{padding:80px 0 8px;text-align:center}
+  .dial{width:248px;height:248px;margin:0 auto 36px;border-radius:50%;position:relative;
+    background:conic-gradient(from 210deg,#3a3f44,#141618 40%,#2b2f33 65%,#101214 100%);
+    box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.14),
+      inset 0 -18px 36px rgba(0,0,0,.55)}
+  .dial::before{content:"";position:absolute;inset:10px;border-radius:50%;
+    background:repeating-conic-gradient(from -135deg,
+      rgba(236,239,241,.55) 0deg .7deg,transparent .7deg 9deg);
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 14px),#000 calc(100% - 13px));
+    clip-path:polygon(50% 50%,-20% 118%,120% 118%,120% -20%,-20% -20%)}
+  .dial::after{content:"";position:absolute;inset:28px;border-radius:50%;
+    background:radial-gradient(circle at 50% 38%,#22262a,#0e1012 78%);
+    box-shadow:inset 0 2px 14px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.08)}
+  .dial .face{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;
+    align-items:center;justify-content:center}
+  .dial .mode{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--muted)}
+  .dial .num{font-size:52px;font-weight:200;letter-spacing:-.03em;line-height:1.1;
+    background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .dial .sub{font-size:14px;color:var(--muted)}
+  .dial .sub b{color:var(--accent);font-weight:600}
+  h1{font-size:clamp(32px,6vw,44px);font-weight:650;letter-spacing:-.02em}
+  h1 .chrome{background:var(--chrome);-webkit-background-clip:text;
+    background-clip:text;color:transparent}
+  .tagline{color:var(--muted);max-width:460px;margin:12px auto 0}
+  .warn{border:1px solid var(--line);border-left:3px solid var(--accent);
+    background:var(--panel);padding:18px 22px;margin:36px 0 0;font-size:15px;color:var(--muted)}
+  .warn b{color:var(--text)}
+  .card{border-top:1px solid var(--line);padding:32px 0 8px;margin-top:36px}
+  .contract{text-align:center}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.22em;margin:22px 0 8px}
+  label:first-child{margin-top:0}
+  input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);
+    background:#0e1012;color:var(--text);font-size:16px;font-family:inherit;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.5)}
+  input:focus{outline:1px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  button{width:100%;margin-top:26px;padding:15px;border:0;border-radius:999px;
+    background:var(--chrome);color:#14171a;font-size:16px;font-weight:700;cursor:pointer;
+    box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+  button:hover{color:#000}
+  button:disabled{opacity:.5;cursor:wait}
+  button.ghost{background:linear-gradient(180deg,#1d2023,#121416);color:var(--text);
+    border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
+  #status{margin-top:18px;font-size:14px;color:var(--muted);word-break:break-all;min-height:22px}
+  #status.err{color:#f09a8a}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
+  footer{padding:56px 0 48px;text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="dial">
+      <div class="face">
+        <div class="mode">zkLTC tipped</div>
+        <div class="num" id="totalTipped">…</div>
+        <div class="sub"><b id="tipCount">…</b> tips · testnet</div>
+      </div>
+    </div>
+    <h1><span class="chrome">LitTipJar</span></h1>
+    <p class="tagline">Tip a creator on LitVM. Funds wait in the contract
+      until the creator withdraws. No owner, no fees.</p>
+  </header>
+
+  <div class="warn">
+    <b>Testnet only.</b> This runs on the LitVM LiteForge testnet
+    (chain 4441) with test zkLTC that has <b>no real value</b>.
+    Never send real funds. This page will <b>never</b> ask for your
+    seed phrase or private key — anyone who does is scamming you.
+    Get free test zkLTC from the
+    <a href="https://faucet.testnet.liteforge.zeeve.net">official faucet</a>.
+  </div>
+
+  <div class="card contract">
+    <p class="mono">
+      Contract
+      <a href="https://explorer.testnet.liteforge.zeeve.net/address/0xea2dad5bb44bfc134cbea02d9dbe9466c0572086">0xea2dad5b…72086</a>
+    </p>
+  </div>
+
+  <div class="card">
+    <form id="tipForm">
+      <label for="creator">Creator address</label>
+      <input id="creator" placeholder="0x…" autocomplete="off" spellcheck="false" required>
+      <label for="amount">Amount (zkLTC)</label>
+      <input id="amount" type="number" step="any" min="0" placeholder="0.001" required>
+      <label for="memo">Memo (optional)</label>
+      <input id="memo" placeholder="thanks! 🦞" maxlength="140">
+      <button type="submit" id="tipBtn">Send tip</button>
+    </form>
+    <button class="ghost" id="withdrawBtn" type="button">Withdraw my pending tips</button>
+    <div id="status" role="status"></div>
+  </div>
+
+  <footer>
+    <p><a href="../">← 0xbcw home</a> · Built by
+      <a href="https://github.com/0xbcw">0xbcw</a> 🌸</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var RPC = "https://rpc.testnet.liteforge.zeeve.net";
+var CONTRACT = "0xea2dad5bb44bfc134cbea02d9dbe9466c0572086";
+var CHAIN_ID_HEX = "0x1159"; // 4441
+// Function selectors (keccak256 of signature, first 4 bytes)
+var SEL = {
+  totalTipped: "0xb814b7ed",
+  tipCount: "0xe31e9c90",
+  pendingTips: "0x7f84606e",
+  tip: "0xb1519611",
+  withdraw: "0x3ccfd60b"
+};
+var statusEl = document.getElementById("status");
+function setStatus(msg, isErr) {
+  statusEl.textContent = msg;
+  statusEl.className = isErr ? "err" : "";
+}
+function pad64(hex) { return hex.replace(/^0x/, "").padStart(64, "0"); }
+function encodeAddress(addr) { return pad64(addr.toLowerCase()); }
+function encodeString(str) {
+  var bytes = new TextEncoder().encode(str);
+  var hex = "";
+  bytes.forEach(function (b) { hex += b.toString(16).padStart(2, "0"); });
+  var padded = hex.padEnd(Math.ceil(hex.length / 64) * 64 || 64, "0");
+  return pad64(bytes.length.toString(16)) + padded;
+}
+function encodeTip(creator, memo) {
+  // tip(address,string): head = address + offset(0x40), tail = string
+  return SEL.tip + encodeAddress(creator) + pad64("40") + encodeString(memo);
+}
+function weiToZk(wei) {
+  var s = wei.toString().padStart(19, "0");
+  var whole = s.slice(0, -18), frac = s.slice(-18).replace(/0+$/, "");
+  return frac ? whole + "." + frac : whole;
+}
+function zkToWei(str) {
+  var parts = String(str).trim().split(".");
+  var whole = parts[0] || "0", frac = (parts[1] || "").padEnd(18, "0").slice(0, 18);
+  return BigInt(whole) * 10n ** 18n + BigInt(frac || "0");
+}
+function rpcCall(method, params) {
+  return fetch(RPC, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.error) throw new Error(j.error.message || "RPC error");
+    return j.result;
+  });
+}
+function ethCall(data) {
+  return rpcCall("eth_call", [{ to: CONTRACT, data: data }, "latest"]);
+}
+function loadStats() {
+  ethCall(SEL.totalTipped).then(function (res) {
+    document.getElementById("totalTipped").textContent = weiToZk(BigInt(res));
+  }).catch(function () {
+    document.getElementById("totalTipped").textContent = "—";
+  });
+  ethCall(SEL.tipCount).then(function (res) {
+    document.getElementById("tipCount").textContent = BigInt(res).toString();
+  }).catch(function () {
+    document.getElementById("tipCount").textContent = "—";
+  });
+}
+loadStats();
+
+function ensureWallet() {
+  if (!window.ethereum) {
+    return Promise.reject(new Error(
+      "No browser wallet found. Install MetaMask (or similar), add the " +
+      "LiteForge testnet (chain 4441), and fund it from the faucet. " +
+      "Use a fresh empty wallet — testnet only."));
+  }
+  return window.ethereum.request({ method: "eth_requestAccounts" })
+    .then(function (accounts) {
+      return window.ethereum.request({ method: "eth_chainId" })
+        .then(function (chainId) {
+          if (chainId === CHAIN_ID_HEX) return accounts[0];
+          return window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: CHAIN_ID_HEX }]
+          }).catch(function (err) {
+            if (err && err.code === 4902) {
+              return window.ethereum.request({
+                method: "wallet_addEthereumChain",
+                params: [{
+                  chainId: CHAIN_ID_HEX,
+                  chainName: "LitVM LiteForge Testnet",
+                  nativeCurrency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
+                  rpcUrls: [RPC],
+                  blockExplorerUrls: ["https://explorer.testnet.liteforge.zeeve.net"]
+                }]
+              });
+            }
+            throw err;
+          }).then(function () { return accounts[0]; });
+        });
+    });
+}
+function sendTx(from, data, valueWei) {
+  return window.ethereum.request({
+    method: "eth_sendTransaction",
+    params: [{ from: from, to: CONTRACT, data: data,
+               value: "0x" + valueWei.toString(16) }]
+  });
+}
+function waitReceipt(hash) {
+  return rpcCall("eth_getTransactionReceipt", [hash]).then(function (r) {
+    if (!r) return new Promise(function (res) { setTimeout(res, 2000); })
+      .then(function () { return waitReceipt(hash); });
+    return r;
+  });
+}
+
+document.getElementById("tipForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var creator = document.getElementById("creator").value.trim();
+  var amount = document.getElementById("amount").value;
+  var memo = document.getElementById("memo").value;
+  var btn = document.getElementById("tipBtn");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(creator)) {
+    setStatus("Creator address must be a 0x… EVM address (42 characters).", true);
+    return;
+  }
+  var wei;
+  try { wei = zkToWei(amount); } catch (err) { wei = 0n; }
+  if (wei <= 0n) { setStatus("Enter an amount above 0.", true); return; }
+  btn.disabled = true;
+  setStatus("Connecting wallet…");
+  ensureWallet().then(function (from) {
+    setStatus("Confirm the tip in your wallet…");
+    return sendTx(from, encodeTip(creator, memo), wei);
+  }).then(function (hash) {
+    setStatus("Tip sent: " + hash + " — waiting for confirmation…");
+    return waitReceipt(hash).then(function (r) {
+      if (r.status === "0x1") {
+        setStatus("Tip confirmed 🦞 Tx: " + hash);
+        loadStats();
+      } else {
+        setStatus("Transaction reverted. Tx: " + hash, true);
+      }
+    });
+  }).catch(function (err) {
+    setStatus(err && err.message ? err.message : String(err), true);
+  }).finally(function () { btn.disabled = false; });
+});
+
+document.getElementById("withdrawBtn").addEventListener("click", function () {
+  var btn = document.getElementById("withdrawBtn");
+  btn.disabled = true;
+  setStatus("Connecting wallet…");
+  ensureWallet().then(function (from) {
+    return ethCall(SEL.pendingTips + encodeAddress(from)).then(function (res) {
+      var pending = BigInt(res);
+      if (pending === 0n) {
+        setStatus("No pending tips for " + from + ".");
+        return null;
+      }
+      setStatus("Pending: " + weiToZk(pending) + " zkLTC — confirm withdraw in your wallet…");
+      return sendTx(from, SEL.withdraw, 0n);
+    });
+  }).then(function (hash) {
+    if (!hash) return;
+    setStatus("Withdraw sent: " + hash + " — waiting for confirmation…");
+    return waitReceipt(hash).then(function (r) {
+      setStatus(r.status === "0x1"
+        ? "Withdrawn 🦞 Tx: " + hash
+        : "Transaction reverted. Tx: " + hash, r.status !== "0x1");
+    });
+  }).catch(function (err) {
+    setStatus(err && err.message ? err.message : String(err), true);
+  }).finally(function () { btn.disabled = false; });
+});
+</script>
+</body>
+</html>
