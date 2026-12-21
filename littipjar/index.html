@@ -65,6 +65,22 @@
     border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}
   #status{margin-top:18px;font-size:14px;color:var(--muted);word-break:break-all;min-height:22px}
   #status.err{color:#f09a8a}
+  #status a{color:var(--accent);border-bottom-color:rgba(245,158,11,.45);
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;
+    word-break:break-all;overflow-wrap:anywhere}
+  #status a:hover{color:var(--accent);border-color:var(--accent)}
+  .txblock{border:1px solid var(--line);border-left:3px solid var(--accent);
+    background:var(--panel);padding:16px 18px;margin-top:6px}
+  .txblock .txhead{font-size:15px;font-weight:650;color:var(--text);margin-bottom:10px}
+  .txrow{display:grid;grid-template-columns:92px 1fr;gap:6px 14px;padding:7px 0;
+    border-top:1px solid var(--line);font-size:14px}
+  .txrow:first-of-type{border-top:0}
+  .txrow .k{font-size:11px;font-weight:600;text-transform:uppercase;
+    letter-spacing:.18em;color:var(--muted);padding-top:3px}
+  .txrow .v{color:var(--text);word-break:break-all;overflow-wrap:anywhere;min-width:0}
+  .txrow .v.mono{font-size:13px}
+  .contract .mono{word-break:break-all;overflow-wrap:anywhere;line-height:1.9}
+  .contract a{color:var(--accent);border-bottom-color:rgba(245,158,11,.45)}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}
   footer{padding:56px 0 48px;text-align:center;color:var(--muted);font-size:14px}
 </style>
@@ -95,8 +111,8 @@
 
   <div class="card contract">
     <p class="mono">
-      Contract
-      <a href="https://explorer.testnet.liteforge.zeeve.net/address/0xea2dad5bb44bfc134cbea02d9dbe9466c0572086">0xea2dad5b…72086</a>
+      Contract<br>
+      <a href="https://explorer.testnet.liteforge.zeeve.net/address/0xea2dad5bb44bfc134cbea02d9dbe9466c0572086" target="_blank" rel="noopener">0xea2dad5bb44bfc134cbea02d9dbe9466c0572086</a>
     </p>
   </div>
 
@@ -123,6 +139,7 @@
 <script>
 "use strict";
 var RPC = "https://rpc.testnet.liteforge.zeeve.net";
+var EXPLORER = "https://explorer.testnet.liteforge.zeeve.net";
 var CONTRACT = "0xea2dad5bb44bfc134cbea02d9dbe9466c0572086";
 var CHAIN_ID_HEX = "0x1159"; // 4441
 // Function selectors (keccak256 of signature, first 4 bytes)
@@ -137,6 +154,43 @@ var statusEl = document.getElementById("status");
 function setStatus(msg, isErr) {
   statusEl.textContent = msg;
   statusEl.className = isErr ? "err" : "";
+}
+function setStatusHTML(html, isErr) {
+  statusEl.innerHTML = html;
+  statusEl.className = isErr ? "err" : "";
+}
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function txLink(hash) {
+  return '<a href="' + EXPLORER + "/tx/" + escHtml(hash) +
+    '" target="_blank" rel="noopener">' + escHtml(hash) + "</a>";
+}
+function addrLink(addr) {
+  return '<a href="' + EXPLORER + "/address/" + escHtml(addr) +
+    '" target="_blank" rel="noopener">' + escHtml(addr) + "</a>";
+}
+function txRow(label, valueHtml, mono) {
+  return '<div class="txrow"><div class="k">' + escHtml(label) +
+    '</div><div class="v' + (mono ? " mono" : "") + '">' + valueHtml + "</div></div>";
+}
+// Complete confirmation block: heading + linked tx / addresses / amount / memo.
+function confirmationHTML(heading, hash, rows) {
+  var html = '<div class="txblock"><div class="txhead">' + escHtml(heading) + "</div>";
+  html += txRow("Tx hash", txLink(hash), true);
+  rows.forEach(function (r) { html += txRow(r[0], r[1], r[2]); });
+  html += txRow("Contract", addrLink(CONTRACT), true);
+  html += txRow("Explorer", '<a href="' + EXPLORER + "/tx/" + escHtml(hash) +
+    '" target="_blank" rel="noopener">View transaction ↗</a>', false);
+  return html + "</div>";
+}
+function pendingHTML(label, hash) {
+  return escHtml(label) + " " + txLink(hash) + " — waiting for confirmation…";
+}
+function errorWithTxHTML(msg, hash) {
+  return escHtml(msg) + (hash ? "<br>Tx: " + txLink(hash) : "");
 }
 function pad64(hex) { return hex.replace(/^0x/, "").padStart(64, "0"); }
 function encodeAddress(addr) { return pad64(addr.toLowerCase()); }
@@ -212,7 +266,7 @@ function ensureWallet() {
                   chainName: "LitVM LiteForge Testnet",
                   nativeCurrency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
                   rpcUrls: [RPC],
-                  blockExplorerUrls: ["https://explorer.testnet.liteforge.zeeve.net"]
+                  blockExplorerUrls: [EXPLORER]
                 }]
               });
             }
@@ -250,34 +304,47 @@ document.getElementById("tipForm").addEventListener("submit", function (e) {
   try { wei = zkToWei(amount); } catch (err) { wei = 0n; }
   if (wei <= 0n) { setStatus("Enter an amount above 0.", true); return; }
   btn.disabled = true;
+  var txHash = null, sender = null;
   setStatus("Connecting wallet…");
   ensureWallet().then(function (from) {
+    sender = from;
     setStatus("Confirm the tip in your wallet…");
     return sendTx(from, encodeTip(creator, memo), wei);
   }).then(function (hash) {
-    setStatus("Tip sent: " + hash + " — waiting for confirmation…");
+    txHash = hash;
+    setStatusHTML(pendingHTML("Tip sent:", hash));
     return waitReceipt(hash).then(function (r) {
       if (r.status === "0x1") {
-        setStatus("Tip confirmed 🦞 Tx: " + hash);
+        var rows = [
+          ["Amount", escHtml(weiToZk(wei)) + " zkLTC", false],
+          ["Creator", addrLink(creator), true]
+        ];
+        if (sender) rows.push(["From", addrLink(sender), true]);
+        if (memo) rows.push(["Memo", escHtml(memo), false]);
+        setStatusHTML(confirmationHTML("Tip confirmed 🦞", hash, rows));
         loadStats();
       } else {
-        setStatus("Transaction reverted. Tx: " + hash, true);
+        setStatusHTML(errorWithTxHTML("Transaction reverted.", hash), true);
       }
     });
   }).catch(function (err) {
-    setStatus(err && err.message ? err.message : String(err), true);
+    setStatusHTML(errorWithTxHTML(
+      err && err.message ? err.message : String(err), txHash), true);
   }).finally(function () { btn.disabled = false; });
 });
 
 document.getElementById("withdrawBtn").addEventListener("click", function () {
   var btn = document.getElementById("withdrawBtn");
   btn.disabled = true;
+  var txHash = null, withdrawer = null, pendingWei = 0n;
   setStatus("Connecting wallet…");
   ensureWallet().then(function (from) {
+    withdrawer = from;
     return ethCall(SEL.pendingTips + encodeAddress(from)).then(function (res) {
       var pending = BigInt(res);
+      pendingWei = pending;
       if (pending === 0n) {
-        setStatus("No pending tips for " + from + ".");
+        setStatusHTML("No pending tips for " + addrLink(from) + ".");
         return null;
       }
       setStatus("Pending: " + weiToZk(pending) + " zkLTC — confirm withdraw in your wallet…");
@@ -285,14 +352,23 @@ document.getElementById("withdrawBtn").addEventListener("click", function () {
     });
   }).then(function (hash) {
     if (!hash) return;
-    setStatus("Withdraw sent: " + hash + " — waiting for confirmation…");
+    txHash = hash;
+    setStatusHTML(pendingHTML("Withdraw sent:", hash));
     return waitReceipt(hash).then(function (r) {
-      setStatus(r.status === "0x1"
-        ? "Withdrawn 🦞 Tx: " + hash
-        : "Transaction reverted. Tx: " + hash, r.status !== "0x1");
+      if (r.status === "0x1") {
+        var rows = [
+          ["Amount", escHtml(weiToZk(pendingWei)) + " zkLTC", false]
+        ];
+        if (withdrawer) rows.push(["Creator", addrLink(withdrawer), true]);
+        setStatusHTML(confirmationHTML("Withdrawn 🦞", hash, rows));
+        loadStats();
+      } else {
+        setStatusHTML(errorWithTxHTML("Transaction reverted.", hash), true);
+      }
     });
   }).catch(function (err) {
-    setStatus(err && err.message ? err.message : String(err), true);
+    setStatusHTML(errorWithTxHTML(
+      err && err.message ? err.message : String(err), txHash), true);
   }).finally(function () { btn.disabled = false; });
 });
 </script>
